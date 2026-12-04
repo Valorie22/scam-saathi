@@ -9,6 +9,7 @@
 // Every reply passes through lib/safety.ts before it is sent.
 
 import { makeSafe } from "@/lib/safety";
+import { prompt as helpPrompt } from "@/lib/prompts/help";
 
 type Mode = "check" | "help" | "scammer" | "debrief";
 type Lang = "hi" | "en";
@@ -29,12 +30,12 @@ Rules you must always follow:
 - Judge the message, never the person. Never blame or shame the user.
 - Use short, simple sentences that sound natural when spoken aloud. No markdown, no lists with symbols.`;
 
-// Temporary prompt for each mode. Each one moves to its own file in lib/prompts/ later.
+// Prompt for each mode. Each one lives in its own file in lib/prompts/ (help is done; the
+// others move there as they are written).
 const MODE_PROMPTS: Record<Mode, string> = {
   check:
     "The user wants to know if a message or call is a scam. Ask at most 2 short follow-up questions if needed, then answer with one of: Scam / Looks safe / Not sure, one reason, and one next step.",
-  help:
-    "The user has been scammed. First tell them to call 1930 and their bank right now. Then ask one short question at a time about what happened.",
+  help: helpPrompt,
   scammer:
     "This is a practice drill. Play a scammer in a short, realistic phone call so the user can practise saying no. Never give real links or numbers.",
   debrief:

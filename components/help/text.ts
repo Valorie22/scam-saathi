@@ -24,6 +24,21 @@ export const helpText = {
     ],
     reportOnline: "cybercrime.gov.in पर शिकायत दर्ज करें",
     notYourFault: "यह आपकी गलती नहीं है। ठग बहुत समझदार लोगों को भी फँसा लेते हैं।",
+    // Question flow
+    next: "अगला: शिकायत तैयार करें",
+    nextHint: "मैं एक-एक करके कुछ सवाल पूछूँगा",
+    chatTitle: "क्या हुआ, बताइए",
+    firstQuestion:
+      "मैं आपकी शिकायत लिखने में मदद करूँगा। आराम से बताइए, क्या हुआ था? किसने आपसे संपर्क किया?",
+    typeLabel: "या यहाँ लिखें",
+    typePlaceholder: "जैसे: कूरियर वाले ने लिंक भेजा, मैंने 25 रुपये दिए…",
+    send: "भेजें",
+    thinking: "सोच रहा हूँ…",
+    failed: "जवाब नहीं आ पाया। इंटरनेट देखें और फिर से भेजें। तब तक 1930 पर कॉल ज़रूर करें।",
+    you: "आप",
+    saathi: "साथी",
+    ready: "धन्यवाद। आपकी शिकायत की सारी जानकारी मिल गई है।",
+    call1930Short: "1930 पर कॉल करें",
   },
   en: {
     title: "Don't worry, we're with you",
@@ -43,5 +58,20 @@ export const helpText = {
     ],
     reportOnline: "Report it at cybercrime.gov.in",
     notYourFault: "This is not your fault. Scammers trick very careful people too.",
+    // Question flow
+    next: "Next: prepare my complaint",
+    nextHint: "I'll ask a few questions, one at a time",
+    chatTitle: "Tell me what happened",
+    firstQuestion:
+      "I'll help you write your complaint. Take your time. What happened? Who contacted you?",
+    typeLabel: "Or type here",
+    typePlaceholder: "For example: a courier sent a link, I paid 25 rupees…",
+    send: "Send",
+    thinking: "Thinking…",
+    failed: "I couldn't get a reply. Check the internet and send again. Meanwhile, please call 1930.",
+    you: "You",
+    saathi: "Saathi",
+    ready: "Thank you. I have everything needed for your complaint.",
+    call1930Short: "Call 1930",
   },
 } satisfies Record<Lang, Record<string, string | string[]>>;
