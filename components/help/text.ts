@@ -39,6 +39,20 @@ export const helpText = {
     saathi: "साथी",
     ready: "धन्यवाद। आपकी शिकायत की सारी जानकारी मिल गई है।",
     call1930Short: "1930 पर कॉल करें",
+    // Complaint summary
+    summaryTitle: "आपकी शिकायत",
+    summaryMaking: "आपकी शिकायत लिख रहा हूँ…",
+    summaryIntro:
+      "1930 पर कॉल करके इसे पढ़कर सुनाएँ, या cybercrime.gov.in पर शिकायत में चिपकाएँ।",
+    summaryFailed: "शिकायत नहीं बन पाई। फिर से कोशिश करें।",
+    retry: "फिर से कोशिश करें",
+    readAloud: "पढ़कर सुनाएँ",
+    copy: "कॉपी करें",
+    copied: "कॉपी हो गया ✓",
+    whatsapp: "WhatsApp पर भेजें",
+    whatsappHint: "परिवार के किसी सदस्य को भेजें जो मदद कर सके",
+    shareHeading: "साइबर धोखाधड़ी की शिकायत",
+    shareFooter: "शिकायत: 1930 पर कॉल करें या cybercrime.gov.in पर दर्ज करें।",
   },
   en: {
     title: "Don't worry, we're with you",
@@ -73,5 +87,19 @@ export const helpText = {
     saathi: "Saathi",
     ready: "Thank you. I have everything needed for your complaint.",
     call1930Short: "Call 1930",
+    // Complaint summary
+    summaryTitle: "Your complaint",
+    summaryMaking: "Writing your complaint…",
+    summaryIntro:
+      "Read this out when you call 1930, or paste it into your complaint on cybercrime.gov.in.",
+    summaryFailed: "I couldn't write the complaint. Please try again.",
+    retry: "Try again",
+    readAloud: "Read it aloud",
+    copy: "Copy",
+    copied: "Copied ✓",
+    whatsapp: "Send on WhatsApp",
+    whatsappHint: "Send it to a family member who can help",
+    shareHeading: "Cyber fraud complaint",
+    shareFooter: "Report: call 1930 or file at cybercrime.gov.in.",
   },
 } satisfies Record<Lang, Record<string, string | string[]>>;

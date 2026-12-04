@@ -10,7 +10,7 @@
 
 import { makeSafe } from "@/lib/safety";
 import { prompt as checkPrompt } from "@/lib/prompts/check";
-import { prompt as helpPrompt } from "@/lib/prompts/help";
+import { prompt as helpPrompt, SUMMARY_REQUEST } from "@/lib/prompts/help";
 
 type Mode = "check" | "help" | "scammer" | "debrief";
 type Lang = "hi" | "en";
@@ -90,6 +90,11 @@ export async function POST(req: Request) {
 
   const system = [BASE_RULES, MODE_PROMPTS[mode], LANG_RULE[lang]].join("\n\n");
 
+  // Part B complaint summary: the victim's own facts about the scammer (numbers, UPI IDs,
+  // transaction IDs) must stay in, because the police need them.
+  const isSummary =
+    mode === "help" && history[history.length - 1].content.trim() === SUMMARY_REQUEST;
+
   try {
     const res = await fetch(OPENAI_URL, {
       method: "POST",
@@ -100,7 +105,7 @@ export async function POST(req: Request) {
       body: JSON.stringify({
         model: MODEL,
         temperature: mode === "scammer" ? 0.8 : 0.3,
-        max_tokens: 400,
+        max_tokens: isSummary ? 700 : 400,
         messages: [{ role: "system", content: system }, ...history],
       }),
     });
@@ -114,7 +119,7 @@ export async function POST(req: Request) {
     const reply: string = data?.choices?.[0]?.message?.content?.trim() ?? "";
     if (!reply) return bad("Empty reply from AI", 502);
 
-    const safe = makeSafe(reply, lang, mode);
+    const safe = makeSafe(reply, lang, mode, { keepDetails: isSummary });
     if (safe.flags.length) console.warn("Safety filter:", mode, safe.flags);
 
     return Response.json({ reply: safe.text });

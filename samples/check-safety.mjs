@@ -80,5 +80,45 @@ for (const c of cases) {
   );
 }
 
-console.log(`\n${cases.length - failed}/${cases.length} passed`);
+// 4. Special cases: markers survive, and the complaint summary keeps the victim's facts.
+const special = [
+  {
+    name: "marker survives when its sentence is dropped",
+    run: () => makeSafe("This is a scam. Tell me your OTP. [[SCAM]]", "en", "check").text,
+    ok: (t) => t.includes("[[SCAM]]") && !t.includes("OTP"),
+  },
+  {
+    name: "READY marker kept at the end",
+    run: () => makeSafe("Thank you. Your summary is ready. [[READY]]", "en", "help").text,
+    ok: (t) => t.endsWith("[[READY]]"),
+  },
+  {
+    name: "summary keeps lines, UPI ID, UTR and scammer number",
+    run: () =>
+      makeSafe(
+        "What happened: A courier SMS sent me a link.\nMoney went to: fraud123@ybl\nTransaction ID (UTR): 412345678901\nScammer's number, message or link: 98765 43210, indiapost-redeliver.top/pay",
+        "en",
+        "help",
+        { keepDetails: true }
+      ).text,
+    ok: (t) =>
+      t.split("\n").length === 4 &&
+      t.includes("412345678901") &&
+      t.includes("98765 43210") &&
+      t.includes("indiapost-redeliver.top/pay"),
+  },
+  {
+    name: "normal help reply still hides an unofficial number",
+    run: () => makeSafe("Call 98765 43210 for help.", "en", "help").text,
+    ok: (t) => !t.includes("98765"),
+  },
+];
+for (const s of special) {
+  const t = s.run();
+  const ok = s.ok(t);
+  if (!ok) failed++;
+  console.log(`${ok ? "ok  " : "FAIL"} [special] ${s.name}${ok ? "" : `\n       -> ${t}`}`);
+}
+const total = cases.length + special.length;
+console.log(`\n${total - failed}/${total} passed`);
 process.exit(failed ? 1 : 0);

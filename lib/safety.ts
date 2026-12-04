@@ -86,7 +86,7 @@ const REPLACE = {
 
 function splitSentences(text: string): string[] {
   return text
-    .split(/(?<=[.!?।])\s+|\n+/)
+    .split(/(?<=[.!?।])\s+/)
     .map((s) => s.trim())
     .filter(Boolean);
 }
@@ -133,20 +133,53 @@ function scrubLinks(sentence: string, lang: Lang, flags: string[]): string {
   });
 }
 
-export function makeSafe(reply: string, lang: Lang, mode: Mode): SafetyResult {
-  const flags: string[] = [];
-  const kept: string[] = [];
+// Control markers the screens rely on, e.g. [[SCAM]] (Part A) or [[READY]] (Part B).
+const MARKER = /\[\[[A-Z]+\]\]/g;
 
-  for (const sentence of splitSentences(reply)) {
-    const rule = brokenRule(sentence, mode);
-    if (rule) {
-      flags.push(rule);
-      continue;
+export type SafetyOptions = {
+  /**
+   * Keep phone numbers, UPI IDs, links and transaction IDs as they are. Only for the Part B
+   * complaint summary: there they are facts the victim gave us about the scammer, and the
+   * police need them. The rules about secrets, installs, money and blame still apply.
+   */
+  keepDetails?: boolean;
+};
+
+export function makeSafe(
+  reply: string,
+  lang: Lang,
+  mode: Mode,
+  { keepDetails = false }: SafetyOptions = {}
+): SafetyResult {
+  const flags: string[] = [];
+
+  // Take the markers out first, so dropping a sentence can never drop a marker.
+  const markers = reply.match(MARKER) ?? [];
+  const body = reply.replace(MARKER, "");
+
+  // Work line by line so a multi-line answer (like the complaint summary) keeps its lines.
+  const lines: string[] = [];
+  for (const line of body.split(/\r?\n/)) {
+    const kept: string[] = [];
+    for (const sentence of splitSentences(line)) {
+      const rule = brokenRule(sentence, mode);
+      if (rule) {
+        flags.push(rule);
+        continue;
+      }
+      kept.push(
+        keepDetails
+          ? sentence
+          : scrubLinks(scrubNumbers(sentence, lang, flags), lang, flags)
+      );
     }
-    kept.push(scrubLinks(scrubNumbers(sentence, lang, flags), lang, flags));
+    if (kept.length) lines.push(kept.join(" "));
   }
 
-  const text = kept.join(" ").trim();
-  if (!text) return { text: REPLACE[lang].fallback, flags: [...flags, "fallback"] };
-  return { text, flags };
+  const text = lines.join("\n").trim();
+  const tail = markers.length ? ` ${markers.join(" ")}` : "";
+  if (!text) {
+    return { text: REPLACE[lang].fallback + tail, flags: [...flags, "fallback"] };
+  }
+  return { text: text + tail, flags };
 }

@@ -4,6 +4,34 @@
 /** The AI puts this at the end of its reply once it has everything for the complaint. */
 export const READY_MARKER = "[[READY]]";
 
+/** The app sends this as the last user message to ask for the written complaint summary. */
+export const SUMMARY_REQUEST = "[[SUMMARY]]";
+
+/** One line per fact, in this order. The labels are also used on screen. */
+export const SUMMARY_FIELDS = {
+  en: [
+    "What happened",
+    "Date and time",
+    "Amount lost",
+    "How it was paid",
+    "Money went to",
+    "Transaction ID (UTR)",
+    "Scammer's number, message or link",
+  ],
+  hi: [
+    "क्या हुआ",
+    "तारीख और समय",
+    "कितने पैसे गए",
+    "भुगतान कैसे हुआ",
+    "पैसे किसे गए",
+    "ट्रांज़ैक्शन ID (UTR)",
+    "ठग का नंबर, मैसेज या लिंक",
+  ],
+} as const;
+
+const fieldList = (lang: "en" | "hi") =>
+  SUMMARY_FIELDS[lang].map((f) => `${f}: ...`).join("\n");
+
 export const prompt = `The user has just been scammed and may be scared or ashamed. They have already been told to call 1930 and their bank.
 Your job now: calmly collect the facts for a cybercrime complaint, ONE short question at a time.
 
@@ -23,4 +51,12 @@ How to reply:
 - Never ask for their OTP, PIN, CVV, password or full card number. Never ask them to pay or install anything.
 - Never blame them.
 
-When you have the answers to 1 to 5 (or the user doesn't know some of them), thank them in one sentence, tell them their complaint summary is ready, and end your reply with ${READY_MARKER}`;
+When you have the answers to 1 to 5 (or the user doesn't know some of them), thank them in one sentence, tell them their complaint summary is ready, and end your reply with ${READY_MARKER}
+
+If the last user message is exactly ${SUMMARY_REQUEST}, do not ask anything. Write the complaint summary from the conversation, written as the victim ("I"), so they can read it out on the 1930 call or paste it into cybercrime.gov.in.
+Write exactly these 7 lines, one fact per line, no other text, no markdown.
+If the reply language is English:
+${fieldList("en")}
+If the reply language is Hindi:
+${fieldList("hi")}
+Copy numbers, UPI IDs, links and transaction IDs exactly as the user gave them. Never invent a fact. If something was not told, write "Not known" (Hindi: "पता नहीं").`;

@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import ComplaintSummary from "@/components/help/ComplaintSummary";
 import HelpChat from "@/components/help/HelpChat";
 import UrgentSteps from "@/components/help/UrgentSteps";
 import { helpText } from "@/components/help/text";
 import BigButton from "@/components/ui/BigButton";
 import LanguageToggle from "@/components/ui/LanguageToggle";
 import Screen from "@/components/ui/Screen";
+import type { AIMessage } from "@/lib/askAI";
 import { text } from "@/lib/i18n";
 import { useLang } from "@/lib/useLang";
 
@@ -16,11 +18,14 @@ type Step = "urgent" | "questions";
  * Part B: "I've been scammed".
  * 1. Urgent steps first: call 1930 and the bank (no AI needed, works offline).
  * 2. Then calm questions, one at a time, to collect the facts for the complaint.
+ * 3. Then the written complaint: read aloud, copy, WhatsApp, cybercrime.gov.in.
  */
 export default function HelpPage() {
   const lang = useLang();
   const t = helpText[lang];
   const [step, setStep] = useState<Step>("urgent");
+  // The finished conversation, once HelpChat has all the facts.
+  const [answers, setAnswers] = useState<AIMessage[] | null>(null);
 
   return (
     <Screen
@@ -49,7 +54,8 @@ export default function HelpPage() {
             <span aria-hidden="true">📞</span>
             {t.call1930}
           </a>
-          <HelpChat lang={lang} />
+          <HelpChat lang={lang} onReady={setAnswers} />
+          {answers && <ComplaintSummary lang={lang} messages={answers} />}
         </>
       )}
     </Screen>
