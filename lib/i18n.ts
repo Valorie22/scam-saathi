@@ -18,6 +18,17 @@ export const text = {
     drill: "अभ्यास करें",
     drillHint: "धोखेबाज़ को ना कहना सीखें",
     emergency: "पैसे कट गए? तुरंत 1930 पर कॉल करें",
+    micTap: "दबाइए और बोलिए",
+    micListening: "सुन रहा हूँ… बोलिए",
+    micStop: "बोलना खत्म? यहाँ दबाइए",
+    micHeard: "आपने कहा:",
+    micUnsupported:
+      "यह ब्राउज़र आवाज़ नहीं सुन सकता। Chrome में खोलें या नीचे लिखें।",
+    micNoPermission:
+      "माइक बंद है। ऊपर पता वाली पट्टी में ताले के निशान को दबाकर माइक चालू करें।",
+    micNoSpeech: "कुछ सुनाई नहीं दिया। फिर से दबाकर बोलिए।",
+    micNetwork: "इंटरनेट धीमा है। फिर से कोशिश करें या लिखें।",
+    micOther: "कुछ गड़बड़ हुई। फिर से दबाकर बोलिए।",
   },
   en: {
     appName: "Scam Saathi",
@@ -32,6 +43,17 @@ export const text = {
     drill: "Practice",
     drillHint: "Learn to say no to scammers",
     emergency: "Lost money? Call 1930 right away",
+    micTap: "Tap and speak",
+    micListening: "Listening… please speak",
+    micStop: "Done? Tap here",
+    micHeard: "You said:",
+    micUnsupported:
+      "This browser cannot listen. Open it in Chrome, or type below.",
+    micNoPermission:
+      "The microphone is off. Tap the lock icon in the address bar and allow the microphone.",
+    micNoSpeech: "I didn't hear anything. Tap and speak again.",
+    micNetwork: "The internet is slow. Try again, or type below.",
+    micOther: "Something went wrong. Tap and speak again.",
   },
 } satisfies Record<Lang, Record<string, string>>;
 

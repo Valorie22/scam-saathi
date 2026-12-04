@@ -22,6 +22,125 @@ export const SPEECH_LANG: Record<Lang, string> = {
 };
 
 // ---------------------------------------------------------------------------
+// Speaking (text to speech)
+// ---------------------------------------------------------------------------
+
+/** A little slower than normal, which is easier for older listeners. */
+const SPEAK_RATE = 0.9;
+
+/** True when this browser can read text aloud. */
+export function canSpeak(): boolean {
+  return typeof window !== "undefined" && "speechSynthesis" in window;
+}
+
+/**
+ * Voices load in the background on some phones, so the list can be empty
+ * on the first call. Wait briefly for them instead of speaking in the
+ * wrong accent.
+ */
+function loadVoices(): Promise<SpeechSynthesisVoice[]> {
+  const synth = window.speechSynthesis;
+  const voices = synth.getVoices();
+  if (voices.length > 0) return Promise.resolve(voices);
+
+  return new Promise((resolve) => {
+    const done = () => {
+      synth.removeEventListener("voiceschanged", done);
+      resolve(synth.getVoices());
+    };
+    synth.addEventListener("voiceschanged", done);
+    setTimeout(done, 1000); // some browsers never fire the event
+  });
+}
+
+/** Best voice for the language: exact match (hi-IN) first, then any Hindi. */
+function pickVoice(voices: SpeechSynthesisVoice[], lang: Lang) {
+  const code = SPEECH_LANG[lang].toLowerCase();
+  const byCode = (v: SpeechSynthesisVoice) =>
+    v.lang.toLowerCase().replace("_", "-");
+  return (
+    voices.find((v) => byCode(v) === code) ??
+    voices.find((v) => byCode(v).startsWith(lang)) ??
+    null
+  );
+}
+
+/**
+ * Chrome stops reading long text after about 15 seconds, so we read it
+ * one sentence at a time. Splits on . ? ! and the Hindi full stop ।
+ */
+function splitSentences(text: string): string[] {
+  return text
+    .split(/(?<=[.?!।])\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+// Each call to speak() gets a number, so an old reply that is still
+// waiting for voices can never talk over a newer one.
+let speakId = 0;
+// Ends the promise of whatever is being read now, if it gets cut off.
+let finishCurrent: (() => void) | null = null;
+// Holding on to the utterances stops Chrome from dropping them half-way.
+let queue: SpeechSynthesisUtterance[] = [];
+
+function cutOff() {
+  speakId++;
+  finishCurrent?.();
+  finishCurrent = null;
+  queue = [];
+  if (canSpeak()) window.speechSynthesis.cancel();
+}
+
+/**
+ * Read text aloud in Hindi or English. Stops anything already being read.
+ * Resolves when it has finished (or was stopped), so screens can wait for
+ * the app to finish talking before they start listening.
+ *
+ *   await speak("यह धोखा है।", "hi");
+ */
+export async function speak(text: string, lang: Lang): Promise<void> {
+  if (!canSpeak() || !text.trim()) return;
+
+  cutOff();
+  const id = speakId;
+
+  const voice = pickVoice(await loadVoices(), lang);
+  if (id !== speakId) return; // a newer speak() or stopSpeaking() took over
+
+  const synth = window.speechSynthesis;
+  const sentences = splitSentences(text);
+  await new Promise<void>((resolve) => {
+    finishCurrent = resolve;
+    queue = sentences.map((sentence, i) => {
+      const utterance = new SpeechSynthesisUtterance(sentence);
+      utterance.lang = SPEECH_LANG[lang];
+      try {
+        if (voice) utterance.voice = voice;
+      } catch {
+        // Some phones reject a voice; the lang setting above still applies.
+      }
+      utterance.rate = SPEAK_RATE;
+      if (i === sentences.length - 1) {
+        utterance.onend = () => resolve();
+        utterance.onerror = () => resolve();
+      }
+      return utterance;
+    });
+    queue.forEach((utterance) => synth.speak(utterance));
+  });
+  if (id === speakId) {
+    finishCurrent = null;
+    queue = [];
+  }
+}
+
+/** Stop reading aloud straight away (e.g. when the user taps the mic). */
+export function stopSpeaking() {
+  cutOff();
+}
+
+// ---------------------------------------------------------------------------
 // Listening (speech to text)
 // ---------------------------------------------------------------------------
 
@@ -124,6 +243,7 @@ export function useListen({ lang, onResult }: UseListenOptions) {
     }
 
     recognitionRef.current?.abort();
+    stopSpeaking(); // so the mic does not hear the app talking
 
     const recognition = new Ctor();
     recognition.lang = SPEECH_LANG[lang];
