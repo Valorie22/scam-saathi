@@ -9,6 +9,7 @@
 // Every reply passes through lib/safety.ts before it is sent.
 
 import { makeSafe } from "@/lib/safety";
+import { prompt as checkPrompt } from "@/lib/prompts/check";
 import { prompt as helpPrompt } from "@/lib/prompts/help";
 
 type Mode = "check" | "help" | "scammer" | "debrief";
@@ -33,8 +34,7 @@ Rules you must always follow:
 // Prompt for each mode. Each one lives in its own file in lib/prompts/ (help is done; the
 // others move there as they are written).
 const MODE_PROMPTS: Record<Mode, string> = {
-  check:
-    "The user wants to know if a message or call is a scam. Ask at most 2 short follow-up questions if needed, then answer with one of: Scam / Looks safe / Not sure, one reason, and one next step.",
+  check: checkPrompt,
   help: helpPrompt,
   scammer:
     "This is a practice drill. Play a scammer in a short, realistic phone call so the user can practise saying no. Never give real links or numbers.",
