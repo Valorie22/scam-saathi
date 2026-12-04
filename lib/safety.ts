@@ -21,7 +21,7 @@ export type SafetyResult = {
 
 // Words for the secret details nobody should ever be asked for.
 const SECRET =
-  /\b(otp|o\.t\.p|one[\s-]?time[\s-]?password|upi\s?pin|atm\s?pin|m-?pin|pin|cvv|password|passcode|card\s?number|aadhaar|aadhar)\b|ओटीपी|पिन|सीवीवी|पासवर्ड|आधार/i;
+  /\b(otp|o\.t\.p|one[\s-]?time[\s-]?password|upi\s?pin|atm\s?pin|m-?pin|pin|cvv|password|passcode|code|card\s?number|aadhaar|aadhar)\b|ओटीपी|पिन|सीवीवी|पासवर्ड|कोड|आधार/i;
 
 // Asking someone to give or type something.
 const ASK =
@@ -29,28 +29,39 @@ const ASK =
 
 // Remote-access apps, installing things, sharing the screen.
 const INSTALL =
-  /\b(any\s?desk|team\s?viewer|quick\s?support|rust\s?desk|airdroid|apk|install\w*|download\w*|screen\s?shar\w*|share\s+(your\s+)?screen)\b|इंस्टॉल|डाउनलोड|स्क्रीन\s?शेयर/i;
+  /\b(any\s?desk|team\s?viewer|quick\s?support|rust\s?desk|airdroid|apk|install\w*|download\w*|remote\s?access|screen\s?shar\w*|share\s+(your\s+)?screen)\b|इंस्टॉल|डाउनलोड|स्क्रीन\s?शेयर/i;
+
+// Clicking or opening a link, or scanning a QR code.
+const OPEN_LINK =
+  /\b(click|tap|open|visit|press|khol\w*|daba\w*)\b.*\b(link|website|site|url)\b|\bscan\w*\b.*\bqr\b|\bqr\b.*\bscan\w*\b|लिंक.*(खोल|दबा|क्लिक)|(खोल|दबा|क्लिक).*लिंक|(qr|क्यूआर).*स्कैन/i;
 
 // Moving money.
 const MONEY_VERB =
-  /\b(transfer\w*|send|pay|deposit|move|rtgs|neft|imps|bhej\w*|jama)\b|ट्रांसफर|भेज|जमा|भुगतान/i;
+  /\b(transfer\w*|send|pay|deposit|move|rtgs|neft|imps|bhej\w*|jama|daal\w*|dal\s?do)\b|ट्रांसफर|भेज|जमा|डाल|भुगतान/i;
 const MONEY_WORD =
   /\b(money|rs\.?|rupees?|amount|funds?|paisa|paise|lakh|safe\s?account|rbi\s?account)\b|₹|पैसे|पैसा|रुपये|रकम|लाख|सुरक्षित\s?खाते/i;
 
 // Insults or blaming the person.
 const BLAME =
   /\b(stupid|foolish|fool|idiot|dumb|careless|your\s+(own\s+)?fault|should\s+have\s+known|bewakoof|pagal)\b|बेवकूफ|मूर्ख|आपकी\s?गलती|लापरवाह/i;
+// Kind sentences that contain a blame word but say the opposite ("This is not your fault").
+const NOT_BLAME =
+  /\b(not|never)\s+(your\s+(own\s+)?fault|careless|stupid|foolish)|aapki\s+galti\s+nahi|आपकी\s?गलती\s?नहीं/gi;
 
 // Words that turn a sentence into a warning ("never share", "don't install", "OTP mat batana") ...
 // Kept strict on purpose: "if", "not" or the Hinglish "na" ("OTP bata do na") are NOT enough.
 const NEGATION =
-  /\b(never|don'?t|do\s+not|does\s+not|doesn'?t|should\s*n[o']t|must\s*n[o']t|won'?t|no\s?one|nobody|avoid|refuse|uninstall|mat|nahi|nahin|kabhi)\b|मत|नहीं|कभी|हटा/i;
-// ... or into a question about what already happened ("Did you share your OTP?", "Kya aapne paise bheje?").
+  /\b(never|don'?t|do\s+not|does\s+not|doesn'?t|should\s*n[o']t|must\s*n[o']t|won'?t|no\s?one|nobody|avoid|refus\w*|say\s+no|uninstall|mat|nahi|nahin|kabhi)\b|मत|नहीं|कभी|हटा|मना/i;
+// ... or into a question about what already happened ("Did you share your OTP?", "Did they ask ...?") ...
 const PAST_QUESTION =
-  /\b(did\s+you|have\s+you|had\s+you|how\s+much|kya\s+aapne|aapne|kitne|kitna)\b|क्या\s?आपने|आपने|कितने|कितना/i;
+  /\b(did\s+(you|they|he|she|anyone|someone|the\s+\w+)|have\s+you|had\s+you|how\s+much|kya\s+aapne|aapne|kitne|kitna)\b|क्या\s?आपने|आपने|कितने|कितना/i;
+// ... or into a description of what the scammer / message did ("They want you to share your OTP").
+const DESCRIBES_SCAMMER =
+  /\b(they|he|she|caller|scammer|fraudster|sender|message|sms)\s+(want\w*|ask\w*|told|tell\w*|said|say\w*|tr(y|ies|ied))\b|\b(unhone|unhon\s?ne)\b|\bmaang\w*|उन्होंने|मांग/i;
 
-// Phone-number-like runs of 10+ digits (with optional +, spaces or dashes).
-const PHONE = /\+?\d[\d\s-]{8,}\d/g;
+// Phone-number-like runs of 10+ digits (with optional +, spaces or dashes). Masked digits
+// like 98XXXXXX21 count too, so a half-hidden scam number is not read out.
+const PHONE = /\+?\d[\dXx*\s-]{8,}[\dXx*]/g;
 // Links: http(s)://..., www..., or bare domains like sbi-kyc.xyz/verify
 const LINK =
   /\b(?:https?:\/\/|www\.)\S+|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|in|net|org|xyz|top|info|online|site|live|club|shop|co|ly|me|io|app|link|tk|ml|ga|cf|gq)\b(?:\/\S*)?/gi;
@@ -81,12 +92,16 @@ function splitSentences(text: string): string[] {
 }
 
 function isWarningOrQuestion(sentence: string): boolean {
-  return NEGATION.test(sentence) || PAST_QUESTION.test(sentence);
+  return (
+    NEGATION.test(sentence) ||
+    PAST_QUESTION.test(sentence) ||
+    DESCRIBES_SCAMMER.test(sentence)
+  );
 }
 
 // Returns the name of the rule this sentence breaks, or null if it is fine.
 function brokenRule(sentence: string, mode: Mode): string | null {
-  if (BLAME.test(sentence)) return "blame";
+  if (BLAME.test(sentence.replace(NOT_BLAME, ""))) return "blame";
 
   // In the drill the AI is *playing* a scammer, so it is allowed to ask for an OTP or money:
   // that is what the user practises refusing. Links and numbers are still removed below.
@@ -95,13 +110,14 @@ function brokenRule(sentence: string, mode: Mode): string | null {
   if (isWarningOrQuestion(sentence)) return null;
   if (SECRET.test(sentence) && ASK.test(sentence)) return "asks-for-secret";
   if (INSTALL.test(sentence)) return "install-or-screen-share";
+  if (OPEN_LINK.test(sentence)) return "open-link-or-scan-qr";
   if (MONEY_VERB.test(sentence) && MONEY_WORD.test(sentence)) return "move-money";
   return null;
 }
 
 function scrubNumbers(sentence: string, lang: Lang, flags: string[]): string {
   return sentence.replace(PHONE, (match) => {
-    const digits = match.replace(/\D/g, "");
+    const digits = match.replace(/[^\dXx*]/g, "");
     if (digits.length < 10 || ALLOWED_NUMBERS.has(digits)) return match;
     flags.push("unofficial-number");
     return REPLACE[lang].phone;
