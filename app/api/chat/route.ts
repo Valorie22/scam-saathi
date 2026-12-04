@@ -6,6 +6,9 @@
 //             messages: { role: "user" | "assistant", content: string }[],
 //             image?: string }   // base64 screenshot (used later for scam check)
 // response: { reply: string }  or  { error: string }
+// Every reply passes through lib/safety.ts before it is sent.
+
+import { makeSafe } from "@/lib/safety";
 
 type Mode = "check" | "help" | "scammer" | "debrief";
 type Lang = "hi" | "en";
@@ -110,7 +113,10 @@ export async function POST(req: Request) {
     const reply: string = data?.choices?.[0]?.message?.content?.trim() ?? "";
     if (!reply) return bad("Empty reply from AI", 502);
 
-    return Response.json({ reply });
+    const safe = makeSafe(reply, lang, mode);
+    if (safe.flags.length) console.warn("Safety filter:", mode, safe.flags);
+
+    return Response.json({ reply: safe.text });
   } catch (err) {
     console.error("AI request failed", err);
     return bad("Could not reach AI service", 502);
